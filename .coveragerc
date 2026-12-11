@@ -1,0 +1,8 @@
+[run]
+source = .
+omit =
+    */.venv/*
+    */migrations/*
+    */asgi.py
+    */wsgi.py
+    manage.py
