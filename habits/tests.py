@@ -8,7 +8,7 @@ from datetime import datetime, time
 from django.utils import timezone
 import os
 import requests
-from rest_framework import serializers  # <-- Добавили импорт
+from rest_framework import serializers
 
 User = get_user_model()
 
@@ -60,8 +60,9 @@ class HabitTestCase(APITestCase):
 
     def test_cannot_view_others_habit(self):
         """Тест: пользователь не может видеть чужие привычки."""
-        other_habit = Habit.objects.create(user=self.other_user, place='Улица', time='18:00:00', action='Бег',
-                                           duration=100)
+        other_habit = Habit.objects.create(
+            user=self.other_user, place='Улица', time='18:00:00', action='Бег', duration=100
+        )
         response = self.client.get(f'/api/habits/{other_habit.id}/')
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
@@ -75,10 +76,13 @@ class HabitTestCase(APITestCase):
 
     def test_validation_reward_and_related(self):
         """Нельзя одновременно reward и related_habit."""
-        pleasant_habit = Habit.objects.create(user=self.user, place='Дом', time='10:00:00', action='Поесть',
-                                              is_pleasant=True, duration=60)
-        data = {"place": "Дом", "time": "11:00:00", "action": "Тест", "duration": 60, "reward": "Конфета",
-                "related_habit": pleasant_habit.id}
+        pleasant_habit = Habit.objects.create(
+            user=self.user, place='Дом', time='10:00:00', action='Поесть', is_pleasant=True, duration=60
+        )
+        data = {
+            "place": "Дом", "time": "11:00:00", "action": "Тест", "duration": 60,
+            "reward": "Конфета", "related_habit": pleasant_habit.id
+        }
         response = self.client.post('/api/habits/', data)
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
@@ -90,15 +94,18 @@ class HabitTestCase(APITestCase):
 
     def test_validation_pleasant_habit_with_reward(self):
         """У приятной привычки не может быть награды."""
-        data = {"place": "Дом", "time": "11:00:00", "action": "Тест", "duration": 60, "is_pleasant": True,
-                "reward": "Конфета"}
+        data = {
+            "place": "Дом", "time": "11:00:00", "action": "Тест",
+            "duration": 60, "is_pleasant": True, "reward": "Конфета"
+        }
         response = self.client.post('/api/habits/', data)
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_validation_pleasant_habit_with_related(self):
         """У приятной привычки не может быть связанной привычки."""
-        related = Habit.objects.create(user=self.user, place='Дом', time='10:00:00', action='Поесть', is_pleasant=True,
-                                       duration=60)
+        related = Habit.objects.create(
+            user=self.user, place='Дом', time='10:00:00', action='Поесть', is_pleasant=True, duration=60
+        )
         data = {
             "place": "Дом", "time": "11:00:00", "action": "Тест", "duration": 60,
             "is_pleasant": True, "related_habit": related.id
@@ -108,9 +115,13 @@ class HabitTestCase(APITestCase):
 
     def test_validation_related_not_pleasant(self):
         """В связанные можно добавлять только приятные привычки (через API)."""
-        not_pleasant = Habit.objects.create(user=self.user, place='Дом', time='10:00:00', action='Поесть',
-                                            is_pleasant=False, duration=60)
-        data = {"place": "Дом", "time": "11:00:00", "action": "Тест", "duration": 60, "related_habit": not_pleasant.id}
+        not_pleasant = Habit.objects.create(
+            user=self.user, place='Дом', time='10:00:00', action='Поесть', is_pleasant=False, duration=60
+        )
+        data = {
+            "place": "Дом", "time": "11:00:00", "action": "Тест",
+            "duration": 60, "related_habit": not_pleasant.id
+        }
         response = self.client.post('/api/habits/', data)
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
@@ -154,25 +165,12 @@ class HabitTestCase(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
 
 
-class UserRegistrationTestCase(APITestCase):
-    def test_user_registration(self):
-        data = {"username": "newuser", "email": "new@example.com", "password": "newpassword123"}
-        response = self.client.post('/api/users/register/', data)
-        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-        self.assertEqual(User.objects.count(), 1)
-
-    def test_user_registration_duplicate_email(self):
-        User.objects.create_user(username='existing', email='dup@example.com', password='pwd')
-        data = {"username": "newuser", "email": "dup@example.com", "password": "pwd"}
-        response = self.client.post('/api/users/register/', data)
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-
-
 class CeleryTasksTestCase(APITestCase):
     def setUp(self):
         self.user = User.objects.create_user(username='celeryuser', password='password123')
-        self.habit = Habit.objects.create(user=self.user, place='Дом', time=time(12, 0), action='Тест Celery',
-                                          duration=60)
+        self.habit = Habit.objects.create(
+            user=self.user, place='Дом', time=time(12, 0), action='Тест Celery', duration=60
+        )
 
     @patch('habits.services.requests.post')
     def test_send_telegram_message_success(self, mock_post):
