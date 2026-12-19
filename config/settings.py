@@ -3,7 +3,6 @@ import os
 from datetime import timedelta
 from dotenv import load_dotenv
 
-# Загружаем переменные из .env
 load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -22,16 +21,17 @@ INSTALLED_APPS = [
     # Сторонние приложения
     'rest_framework',
     'rest_framework_simplejwt',
-    'corsheaders',              # Для CORS
-    'django_celery_beat',       # Celery Beat (расписание)
-    'django_celery_results',    # Результаты Celery
-    'drf_spectacular',          # Документация Swagger
+    'corsheaders',
+    'django_celery_beat',
+    'django_celery_results',
+    'drf_spectacular',
     # Наши приложения
     'habits',
+    'users',
 ]
 
 MIDDLEWARE = [
-    'corsheaders.middleware.CorsMiddleware',  # CORS должен быть выше CommonMiddleware
+    'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -60,10 +60,15 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'config.wsgi.application'
 
+# --- ПЕРЕХОД НА POSTGRESQL ---
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': os.getenv('DB_NAME', 'habit_db'),
+        'USER': os.getenv('DB_USER', 'postgres'),
+        'PASSWORD': os.getenv('DB_PASSWORD', ''),
+        'HOST': os.getenv('DB_HOST', '127.0.0.1'),
+        'PORT': os.getenv('DB_PORT', '5432'),
     }
 }
 
@@ -85,14 +90,12 @@ MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-# --- НАСТРОЙКИ CORS (Критерий курсовой) ---
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:3000",
     "http://127.0.0.1:8000",
 ]
 CORS_ALLOW_ALL_ORIGINS = True
 
-# --- НАСТРОЙКИ DRF ---
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'rest_framework_simplejwt.authentication.JWTAuthentication',
@@ -100,9 +103,8 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticated',
     ],
-    # Настройка пагинации (Критерий курсовой: limit/offset/count/results)
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.LimitOffsetPagination',
-    'PAGE_SIZE': 5,  # По 5 привычек на страницу
+    'PAGE_SIZE': 5,
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 }
 
@@ -111,7 +113,6 @@ SIMPLE_JWT = {
     'REFRESH_TOKEN_LIFETIME': timedelta(days=1),
 }
 
-# --- НАСТРОЙКИ ДОКУМЕНТАЦИИ ---
 SPECTACULAR_SETTINGS = {
     'TITLE': 'Habit Tracker API',
     'DESCRIPTION': 'API для трекера полезных привычек',
@@ -119,7 +120,6 @@ SPECTACULAR_SETTINGS = {
     'SERVE_INCLUDE_SCHEMA': False,
 }
 
-# --- НАСТРОЙКИ CELERY ---
 CELERY_BROKER_URL = os.getenv('REDIS_URL', 'redis://127.0.0.1:6379/0')
 CELERY_RESULT_BACKEND = 'django-db'
 CELERY_TIMEZONE = TIME_ZONE
@@ -128,13 +128,11 @@ CELERY_ACCEPT_CONTENT = ['json']
 CELERY_TASK_SERIALIZER = 'json'
 CELERY_RESULT_SERIALIZER = 'json'
 
-# Расписание для Celery Beat (Критерий курсовой: Бот отправляет уведомления по расписанию)
 CELERY_BEAT_SCHEDULE = {
     'send_habit_reminders_every_minute': {
         'task': 'habits.tasks.send_habit_reminders',
-        'schedule': timedelta(minutes=1),  # Для теста ставим каждую минуту
+        'schedule': timedelta(minutes=1),
     },
 }
 
-# --- НАСТРОЙКИ TELEGRAM ---
 TELEGRAM_BOT_TOKEN = os.getenv('TELEGRAM_BOT_TOKEN')
