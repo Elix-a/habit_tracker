@@ -27,6 +27,8 @@ jobs:
     env:
       SECRET_KEY: ${{ secrets.SECRET_KEY }}
       DEBUG: 'True'
+      TELEGRAM_BOT_TOKEN: 'test-token'
+      TELEGRAM_CHAT_ID: '123456789'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
