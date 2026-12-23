@@ -1,4 +1,3 @@
-from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
 from django.contrib.auth import get_user_model
@@ -6,7 +5,6 @@ from habits.models import Habit
 from unittest.mock import patch
 from datetime import datetime, time
 from django.utils import timezone
-import os
 import requests
 from rest_framework import serializers
 
